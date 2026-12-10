@@ -1,78 +1,90 @@
 package ab.Projects.OhioHealth.servelat;
+
 import java.io.IOException;
-import java.io.PrintWriter;
+
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+
 import ab.Projects.OhioHealth.kara.KataMain;
 
 /**
- * Servlet implementation class KaraServelet
+ * Handles the payment form. The result (request attribute "payment") or the problem
+ * ("error") is shown by index.jsp above the form, which keeps the submitted times.
  */
 @WebServlet("/KaraServlet")
 public class KataServlet extends HttpServlet {
-	private static final long serialVersionUID = 1L;      
-    
-    public KataServlet() {
-        super();       
-    }	
+	private static final long serialVersionUID = 1L;
 
+	private static final String FORM_PAGE = "/index.jsp";
+
+	/** There is nothing to show without a submitted form, so go to the form. */
+	@Override
 	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		
-		response.getWriter().append("Served at: ").append(request.getContextPath());		
+		response.sendRedirect(request.getContextPath() + "/");
 	}
-	
+
+	@Override
 	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		
-		String startTimeAmPm = request.getParameter("inputStartAmPm");
-		String bedTimeAmPm = request.getParameter("inputBedtimeAmPm");
-		String endTimeAmPm = request.getParameter("inputEndAmPm");
-		
-		PrintWriter writer = response.getWriter();
-		
-		int startTime;
-		int bedTime;
-		int endTime;
-		try {
-			startTime = Integer.parseInt(request.getParameter("inputStartTime"));
-			bedTime = Integer.parseInt(request.getParameter("inputBedtime"));
-			endTime = Integer.parseInt(request.getParameter("inputEndTime"));
-		} catch (NumberFormatException e) {
+		String startAmPm = request.getParameter("inputStartAmPm");
+		String bedAmPm = request.getParameter("inputBedtimeAmPm");
+		String endAmPm = request.getParameter("inputEndAmPm");
+
+		Integer start = parseHour(request.getParameter("inputStartTime"));
+		Integer bed = parseHour(request.getParameter("inputBedtime"));
+		Integer end = parseHour(request.getParameter("inputEndTime"));
+
+		// Only parsed numbers are echoed into the page, never the raw parameters.
+		request.setAttribute("startHour", start);
+		request.setAttribute("bedHour", bed);
+		request.setAttribute("endHour", end);
+
+		String error;
+		if (start == null || bed == null || end == null) {
+			error = "Please enter start, bed and end hours (1-12).";
+		} else {
+			error = findError(start, startAmPm, bed, bedAmPm, end, endAmPm);
+		}
+
+		if (error == null) {
+			request.setAttribute("payment", KataMain.calculatePayment(
+					KataMain.toNightHour(start, startAmPm),
+					KataMain.toNightHour(bed, bedAmPm),
+					KataMain.toNightHour(end, endAmPm)));
+		} else {
 			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			writer.println("<h1> Please enter start, bed and end hours (1-12).</h1>");
-			writer.close();
-			return;
+			request.setAttribute("error", error);
 		}
-		
-		if(KataMain.isStartTime(startTime,startTimeAmPm).isEmpty()) {
-			if(KataMain.isBedTime(bedTime,bedTimeAmPm).isEmpty() && KataMain.isTheEventSequencingCorrect(startTime,startTimeAmPm,bedTime,bedTimeAmPm)) {
-				if(KataMain.isEndTime(endTime,endTimeAmPm).isEmpty() && KataMain.isTheEventSequencingCorrect(bedTime,bedTimeAmPm,endTime,endTimeAmPm)) {
-					
-					int payment = KataMain.calculatePayment(toMilitaryTime(startTime,startTimeAmPm), toMilitaryTime( bedTime,bedTimeAmPm) , toMilitaryTime(endTime,endTimeAmPm));
-					
-					writer.println("<h1> payment: " + payment + "</h1>");	
-					
-				}else {
-					writer.println("<h1> Error on end time: " + errorOrSequence(KataMain.isEndTime(endTime,endTimeAmPm), "end time must be after bedtime") + "</h1>");
-				}
-			}else {
-				writer.println("<h1> Error on bed time: " + errorOrSequence(KataMain.isBedTime(bedTime,bedTimeAmPm), "bedtime must be after start time") + "</h1>");
-			}
-		}else {			
-			writer.println("<h1> Error on start time : " + KataMain.isStartTime(startTime,startTimeAmPm) + "</h1>");
-		}
-		writer.close();
-	}	
-
-	public static int toMilitaryTime(int hour , String amPm) {
-		return KataMain.toNightHour(hour, amPm);
+		request.getRequestDispatcher(FORM_PAGE).forward(request, response);
 	}
 
-	private static String errorOrSequence(String validationError, String sequenceError) {
-		return validationError.isEmpty() ? sequenceError : validationError;
+	/** Returns the first problem with the shift, or null when it is valid. */
+	private static String findError(int start, String startAmPm, int bed, String bedAmPm, int end, String endAmPm) {
+		String problem = KataMain.isStartTime(start, startAmPm);
+		if (!problem.isEmpty()) {
+			return "Error on start time: " + problem;
+		}
+		problem = KataMain.isBedTime(bed, bedAmPm);
+		if (problem.isEmpty() && !KataMain.isTheEventSequencingCorrect(start, startAmPm, bed, bedAmPm)) {
+			problem = "bedtime must be after start time";
+		}
+		if (!problem.isEmpty()) {
+			return "Error on bed time: " + problem;
+		}
+		problem = KataMain.isEndTime(end, endAmPm);
+		if (problem.isEmpty() && !KataMain.isTheEventSequencingCorrect(bed, bedAmPm, end, endAmPm)) {
+			problem = "end time must be after bedtime";
+		}
+		return problem.isEmpty() ? null : "Error on end time: " + problem;
 	}
-	
-    
+
+	private static Integer parseHour(String value) {
+		try {
+			return Integer.valueOf(value);
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
 }
