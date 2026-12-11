@@ -38,18 +38,24 @@
 	   
 	   <p>This kata simulates a babysitter working and getting paid for one night based on the rule given.</p>
 	   
+	   <% if (request.getAttribute("payment") != null) { %>
+	   <div class="alert alert-success" role="status">Payment: $<%= request.getAttribute("payment") %></div>
+	   <% } else if (request.getAttribute("error") != null) { %>
+	   <div class="alert alert-danger" role="alert">${error}</div>
+	   <% } %>
+
 	   <form action="KaraServlet" method="post">	       
 		  <div class="form-row">	  
 		    <div class="form-group col-md-3">
 		      <label for="inputStartTime">Start Time (hour)</label>
-		      <input type="number" class="form-control" class="form-control is-invalid" id="inputStartTime" name="inputStartTime" min=1 max=12>
+		      <input type="number" class="form-control" id="inputStartTime" name="inputStartTime" min="1" max="12" required value="${startHour}">
 		       
 		    </div>
 		    <div class="form-group col-md-1">
 		      <label for="inputStartAmPm">AM/PM </label> 
 		      <select id="inputStartAmPm" class="form-control" name="inputStartAmPm">
-		        <option selected>AM</option>
-		        <option>PM</option>
+		        <option ${param.inputStartAmPm == 'AM' ? 'selected' : ''}>AM</option>
+		        <option ${param.inputStartAmPm == 'AM' ? '' : 'selected'}>PM</option>
 		      </select>
 		    </div>  
 		      
@@ -58,13 +64,13 @@
 		  <div class="form-row">	  
 		    <div class="form-group col-md-3">
 		      <label for="inputBedtime">Bedtime Time (hour)</label>
-		      <input type="number" class="form-control" class="form-control is-invalid" id="inputBedtime" name="inputBedtime" min=1 max=12>
+		      <input type="number" class="form-control" id="inputBedtime" name="inputBedtime" min="1" max="12" required value="${bedHour}">
 		    </div>
 		    <div class="form-group col-md-1">
 		      <label for="inputBedtimeAmPm">AM/PM </label> 
 		      <select id="inputBedtimeAmPm" class="form-control" name="inputBedtimeAmPm">
-		        <option selected>AM</option>
-		        <option>PM</option>
+		        <option ${param.inputBedtimeAmPm == 'AM' ? 'selected' : ''}>AM</option>
+		        <option ${param.inputBedtimeAmPm == 'AM' ? '' : 'selected'}>PM</option>
 		      </select>
 		    </div>  
 		      
@@ -72,13 +78,13 @@
 		  <div class="form-row">	  
 		    <div class="form-group col-md-3">
 		      <label for="inputEndTime">End Time (hour)</label>
-		      <input type="number" class="form-control" class="form-control is-invalid" id="inputEndTime" name="inputEndTime" min=1 max=12>
+		      <input type="number" class="form-control" id="inputEndTime" name="inputEndTime" min="1" max="12" required value="${endHour}">
 		    </div>
 		    <div class="form-group col-md-1">
 		      <label for="inputEndAmPm">AM/PM </label> 
 		      <select id="inputEndAmPm" class="form-control" name="inputEndAmPm">
-		        <option selected>AM</option>
-		        <option>PM</option>
+		        <option ${param.inputEndAmPm == 'PM' ? '' : 'selected'}>AM</option>
+		        <option ${param.inputEndAmPm == 'PM' ? 'selected' : ''}>PM</option>
 		      </select>
 		    </div>  		      
 		  </div>
