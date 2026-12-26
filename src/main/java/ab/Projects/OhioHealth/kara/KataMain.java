@@ -49,20 +49,18 @@ public class KataMain {
 	/**
 	 * Payment for full hours, using night-scale hours (see {@link #toNightHour}):
 	 * $12/h start to bedtime, $8/h bedtime to midnight, $16/h midnight to end.
+	 * Every hour after midnight is paid at $16, even if bedtime is later than midnight
+	 * or the shift starts after midnight.
 	 */
 	public static int calculatePayment(int startTime, int bedTime, int endTime) {
-		int payment = (bedTime - startTime) * 12;
+		final int midnight = 12;
+		int beforeBed = hoursBetween(startTime, Math.min(Math.min(bedTime, midnight), endTime));
+		int bedToMidnight = hoursBetween(Math.max(startTime, bedTime), Math.min(endTime, midnight));
+		int afterMidnight = hoursBetween(Math.max(startTime, midnight), endTime);
+		return beforeBed * 12 + bedToMidnight * 8 + afterMidnight * 16;
+	}
 
-		if (bedTime <= 12) {
-			if (endTime <= 12) {
-				payment += (endTime - bedTime) * 8;
-			} else {
-				payment += (12 - bedTime) * 8;
-				payment += (endTime - 12) * 16;
-			}
-		} else {
-			payment += (endTime - bedTime) * 16;
-		}
-		return payment;
+	private static int hoursBetween(int from, int to) {
+		return Math.max(0, to - from);
 	}
 }
