@@ -65,4 +65,20 @@ class TestMan {
 		// bedtime at midnight
 		assertEquals(116, KataMain.calculatePayment(5, 12, 14));
 	}
+
+	@Test
+	void hoursAfterMidnightArePaidAt16EvenBeforeBedtime() {
+		// 5PM-12AM at $12 + 12AM-3AM at $16 (bedtime 1AM does not lower the rate)
+		assertEquals(132, KataMain.calculatePayment(5, 13, 15));
+		// bedtime at the end of the shift: 7*12 + 4*16
+		assertEquals(148, KataMain.calculatePayment(5, 16, 16));
+		// shift starting after midnight is all $16: 1AM-4AM
+		assertEquals(48, KataMain.calculatePayment(13, 14, 16));
+	}
+
+	@Test
+	void bedtimeAtStartPaysOnlyTheLowerRates() {
+		// 8PM-12AM at $8 + 12AM-2AM at $16
+		assertEquals(64, KataMain.calculatePayment(8, 8, 14));
+	}
 }
